@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuantumXplore — Zero-to-Circuit Quantum Lab</title>
+  <meta name="description" content="A beginner-friendly visual quantum lab: circuit composer, Bloch spheres, probability bars, statevectors, gate decomposition, noise lab and interdepartmental learning tracks." />
+  <meta name="color-scheme" content="dark light" />
+  <script>
+    /* apply the saved / system theme before first paint (no flash) */
+    (function () { var t = new URLSearchParams(location.search).get('theme'); try { t = t || localStorage.getItem('qx-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t); })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2378b8a8' stroke-width='2.5'/%3E%3Cpath d='M16 16 L24 7' stroke='%23a99be0' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><circle cx="20" cy="20" r="15" /><ellipse cx="20" cy="20" rx="15" ry="5" /><path d="M20 20 L29 9" class="arrow" /><circle cx="29" cy="9" r="2.6" class="tip" /></svg>
+      <div><b>QuantumXplore</b><small>zero-to-circuit quantum lab</small></div>
+    </div>
+    <nav class="modes" role="tablist">
+      <button data-mode="composer" class="on">Composer</button>
+      <button data-mode="decompose">Decompose</button>
+      <button data-mode="synth">State → Circuit</button>
+      <button data-mode="noise">Noise Lab</button>
+      <button data-mode="learn">Learn</button>
+      <button data-mode="missions">Missions</button>
+      <span class="mode-ink" aria-hidden="true"></span>
+    </nav>
+    <div class="actions">
+      <button id="btnDemo" class="primary" title="Watch the narrated walkthrough, or take the click-through tour">▶ Walkthrough</button>
+      <button id="btnExamples" class="ghost-btn" title="Famous circuits: Bell, Teleportation, Grover, QFT, adders…">Examples</button>
+      <button id="btnRegs" class="ghost-btn" title="Add / remove quantum &amp; classical registers">Registers</button>
+      <button id="btnUndo" class="icon ghost-btn" title="Undo (Ctrl+Z)">↶</button>
+      <button id="btnRedo" class="icon ghost-btn" title="Redo (Ctrl+Y)">↷</button>
+      <button id="btnTheme" class="icon ghost-btn theme-btn" title="Switch light / dark mode" aria-label="Switch light or dark mode"><span class="sun"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></span><span class="moon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span></button>
+      <button id="btnHelp" class="icon ghost-btn" title="Quick guide">?</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= COMPOSER ================= -->
+    <section id="mode-composer" class="mode">
+      <div id="missionBar" class="mission-bar" hidden></div>
+      <div class="workbench">
+        <aside class="panel left">
+          <div id="palette"></div>
+          <div id="editPanel" class="edit" hidden></div>
+        </aside>
+
+        <div class="panel center">
+          <div class="toolbar">
+            <input id="circName" class="title-in" value="Untitled circuit" aria-label="Circuit name" />
+            <label class="toggle"><input type="checkbox" id="leftAlign" checked /><span></span>Left alignment</label>
+            <div class="grp" title="Quantum registers">
+              <button id="qPlus" title="Add a new quantum register (1 qubit — resize it in ▤ Registers)">+ Q-reg</button>
+              <button id="qMinus" title="Remove the last quantum register">− Q-reg</button>
+            </div>
+            <div class="grp" title="Classical registers">
+              <button id="cPlus" title="Add a new classical register (1 bit — resize it in ▤ Registers)">+ C-reg</button>
+              <button id="cMinus" title="Remove the last classical register">− C-reg</button>
+            </div>
+            <div class="grp">
+              <button id="measureAll" title="Measure every qubit into a classical bit">⏱ Measure all</button>
+              <button id="btnClear" class="warn" title="Remove all gates">✕ Clear</button>
+            </div>
+          </div>
+          <div class="hint-line">Drag gates from the left onto a wire · click a gate to edit its <b>control / target</b> qubits · drag a gate off the canvas to delete</div>
+          <div id="composer" class="composer-scroll"></div>
+          <div class="scrubber">
+            <div class="stepper-ctrl" role="group" aria-label="Step through the circuit">
+              <button id="stFirst" title="Go to the start: before any gate (Home)">⏮</button>
+              <button id="stPrev" title="Undo one step (←)">◀</button>
+              <button id="stNext" class="play" title="Execute the next step (→)">▶</button>
+              <button id="stLast" title="Jump to the end (End)">⏭</button>
+            </div>
+            <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Step position" />
+            <span id="scrubLbl" class="scrub-lbl">Live</span>
+          </div>
+          <div id="stepInfo" class="step-info"></div>
+        </div>
+
+        <aside class="panel right">
+          <div class="tabs" id="codeTabs">
+            <button data-code="qasm" class="on">OpenQASM 3</button>
+            <button data-code="qiskit">Qiskit</button>
+          </div>
+          <textarea id="code" spellcheck="false" aria-label="Circuit code"></textarea>
+          <div id="codeStatus" class="code-status ok">✓ In sync — edit the code and the circuit redraws</div>
+          <div class="row">
+            <button id="copyCode">⧉ Copy</button>
+            <button id="dlCode">⤓ Download</button>
+          </div>
+        </aside>
+      </div>
+
+      <div class="views">
+        <div class="panel view">
+          <div class="vhead"><h3>Bloch spheres</h3><span class="sub">one per qubit · drag to rotate · double-click resets</span></div>
+          <div id="blochGrid" class="bloch-grid"></div>
+        </div>
+        <div class="panel view">
+          <div class="vhead">
+            <h3>Probabilities</h3>
+            <div class="tabs small" id="probTabs"><button data-p="ideal" class="on">Ideal</button><button data-p="shots">Shots</button></div>
+            <span class="wheel" title="Bar colour = phase of the amplitude"></span>
+          </div>
+          <div id="probIdeal"></div>
+          <div id="probShots" hidden>
+            <div class="shot-ctrl">
+              <label>Shots <select id="shotN"><option>128</option><option>512</option><option selected>1024</option><option>4096</option></select></label>
+              <label title="Random Pauli error after each gate + readout flips">Noise <input type="range" id="noise" min="0" max="0.1" step="0.005" value="0" /><span id="noiseLbl">0%</span></label>
+              <button id="runShots" class="primary">▶ Run</button>
+            </div>
+            <div id="shotOut"></div>
+          </div>
+        </div>
+        <div class="panel view">
+          <div class="vhead"><h3>Statevector</h3><span id="entChip" class="chip"></span></div>
+          <div id="dirac" class="dirac"></div>
+          <div id="svTable" class="sv-table"></div>
+          <div id="entMeter" class="ent"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= DECOMPOSE LAB ================= -->
+    <section id="mode-decompose" class="mode" hidden>
+      <div class="lab">
+        <aside class="panel lab-ctrl">
+          <h2>Decompose Lab</h2>
+          <p class="muted">Real quantum chips only understand a few <b>native</b> gates. Watch any high-level unitary get compiled, step by step, into the gates the hardware actually runs.</p>
+          <div class="seg" id="labSrc"><button data-src="gate" class="on">One gate</button><button data-src="circuit">My circuit</button></div>
+          <div id="labGateBox">
+            <label class="fld">High-level gate<select id="labGate"></select></label>
+            <div id="labParams"></div>
+            <div id="labCustom" hidden>
+              <div class="muted small">Enter a 2×2 unitary (e.g. <code>0.707</code>, <code>0.5+0.5i</code>, <code>-i</code>)</div>
+              <div class="mat-in"><input data-k="0" value="0.707" /><input data-k="1" value="0.707" /><input data-k="2" value="0.707i" /><input data-k="3" value="-0.707i" /></div>
+              <button id="labRandom">🎲 Random unitary</button>
+              <div id="labCustomErr" class="err"></div>
+            </div>
+          </div>
+          <div id="labCircBox" hidden><p class="muted small">Uses the circuit currently in the Composer (measurements & barriers are kept in place).</p></div>
+          <label class="fld">Target hardware basis<select id="labBasis"></select></label>
+          <div id="basisInfo" class="muted small"></div>
+          <button id="labRun" class="primary wide">⚙ Decompose</button>
+          <div class="legend-box">
+            <b>Why does this matter?</b>
+            <p class="small muted">Every extra 2-qubit gate adds noise on real hardware. Compilers fight to minimise the <b>CNOT/CZ count</b> and <b>depth</b>. The numbers on the right are exactly what IBM's transpiler optimises.</p>
+          </div>
+        </aside>
+        <div class="lab-out" id="labOut"></div>
+      </div>
+    </section>
+
+    <!-- ================= SYNTHESIS ================= -->
+    <section id="mode-synth" class="mode" hidden>
+      <div class="lab">
+        <aside class="panel lab-ctrl">
+          <h2>State → Circuit</h2>
+          <p class="muted">Describe the quantum state you <i>want</i>. QuantumXplore designs a circuit that builds it automatically (<b>automated circuit synthesis</b>).</p>
+          <label class="fld">Qubits<select id="synN"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+          <div class="chips" id="synPresets"></div>
+          <div id="synAmps" class="amps"></div>
+        </aside>
+        <div class="lab-out" id="synOut"></div>
+      </div>
+    </section>
+
+    <!-- ================= NOISE LAB ================= -->
+    <section id="mode-noise" class="mode" hidden>
+      <div class="lab">
+        <aside class="panel lab-ctrl">
+          <h2>Noise Lab</h2>
+          <p class="muted">Real qubits are noisy. Dial in different physical error sources and watch how your circuit's fidelity, probabilities and Bloch spheres degrade. Simulated exactly with a density matrix.</p>
+          <label class="fld">Circuit<select id="nlSrc"></select></label>
+          <div class="etitle">Presets</div>
+          <div class="chips" id="nlPresets"></div>
+          <div id="nlSliders"></div>
+          <div class="rlinks"><a class="rlink" href="https://quantum.cloud.ibm.com/docs/en/guides/build-noise-models" target="_blank" rel="noopener">↗ Qiskit guide: build noise models</a><a class="rlink" href="https://qiskit.github.io/qiskit-aer/tutorials/3_building_noise_models.html" target="_blank" rel="noopener">↗ Aer tutorial: noise models</a></div>
+        </aside>
+        <div class="lab-out">
+          <div id="nlOut"></div>
+          <div class="panel"><h3>Noise types explained</h3><div id="nlCards" class="ncards"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LEARN ================= -->
+    <section id="mode-learn" class="mode" hidden>
+      <div class="learn">
+        <nav class="panel learn-nav"><h2>QuantumXplore Academy</h2><p class="muted small">Pick your department. Every track has interactive demos, a quiz and official links.</p><div id="learnNav"></div></nav>
+        <div id="learnBody" class="learn-body"></div>
+      </div>
+    </section>
+
+    <!-- ================= MISSIONS ================= -->
+    <section id="mode-missions" class="mode" hidden>
+      <div class="missions-head">
+        <h2>Missions</h2>
+        <p class="muted">Short challenges that build intuition: superposition → phase → entanglement → algorithms. Build the target state in the Composer; QuantumXplore checks it live.</p>
+      </div>
+      <div id="missionGrid" class="mission-grid"></div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal" hidden><div class="modal-card"><button class="x" id="modalX">✕</button><div id="modalBody"></div></div></div>
+  <div id="tip" class="tip" hidden></div>
+  <div id="ghost" class="ghost" hidden></div>
+  <div id="toasts" class="toasts"></div>
+  <div id="tour" class="tour" hidden></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/transpile.js"></script>
+  <script src="js/circuit.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/learn.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/labs.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/noise.js"></script>
+  <script src="js/academy.js"></script>
+  <script src="js/walkthrough.js"></script>
+</body>
+</html>
