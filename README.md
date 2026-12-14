@@ -12,7 +12,6 @@ platform, with tracks for ECE, CSE, AI/ML, MECH and EEE students.
 
 ---
 
-## For assessors: how to evaluate (≈ 10 minutes)
 
 1. **Open the live app** (link above) in **Chrome or Edge** on a laptop or desktop. Nothing to install or sign in to.
 2. Press **▶ Walkthrough → Narrated walkthrough** (top right). A ~6-minute, fully animated tour with **voiceover and
@@ -23,7 +22,6 @@ platform, with tracks for ECE, CSE, AI/ML, MECH and EEE students.
    - Press **⏮** then **▶** repeatedly to execute the circuit **one step per click**.
    - **Decompose:** see a Toffoli compiled into IBM's native gates `{rz, sx, x, cx}`, verified to fidelity 1.000000.
    - **Noise Lab**, **Learn** and **Missions** are one tab away. The **☀/☾** button switches light and dark mode.
-4. 📹 A recorded copy of the walkthrough video is linked under [Demo video](#demo-video).
 
 > Works offline too: download the repository (**Code → Download ZIP**), unzip, and double-click `index.html`.
 
